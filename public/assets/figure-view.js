@@ -1,117 +1,198 @@
-/* 프로젝트 자료를 본문 위치에서 열고, 닫을 때 읽던 자리로 돌아간다. */
+/* 사진을 닫으면 처음 열었던 링크와 본문 위치로 돌아간다. */
 (() => {
-  'use strict';
-  if (!('HTMLDialogElement' in window) || !HTMLDialogElement.prototype.showModal) return;
-  const links = [...document.querySelectorAll('main figure a[href]')].filter(a => {
-    const address = new URL(a.href);
-    return a.querySelector('img') && !a.hasAttribute('download') && address.origin === location.origin &&
-      /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(address.pathname);
-  });
-  if (!links.length) return;
-  const items = [...new Map(links.map(a => [a.href, a])).values()];
-  let lastFocus, index = 0, zoomed = false;
-  const view = document.createElement('dialog');
-  view.className = 'mj-view';
-  view.setAttribute('aria-label', '프로젝트 자료 크게 보기');
-  view.innerHTML = `<div class="mj-view-shell">
-    <div class="mj-view-bar"><span class="mj-view-label">프로젝트 자료</span><span class="mj-view-number"></span><div class="mj-view-tools"><button type="button" data-action="zoom" aria-pressed="false">확대</button><button type="button" data-action="close" autofocus>닫기</button></div></div>
-    <div class="mj-view-stage" tabindex="0" aria-label="이미지. 확대한 다음 방향키로 이동할 수 있습니다."><img alt="" draggable="false"></div>
-    <div class="mj-view-foot"><p class="mj-view-caption" aria-live="polite" aria-atomic="true"></p><div class="mj-view-paging"><button type="button" data-action="prev" aria-label="이전 자료">이전</button><button type="button" data-action="next" aria-label="다음 자료">다음</button></div></div>
-  </div>`;
-  document.body.append(view);
-  const stage = view.querySelector('.mj-view-stage'), img = stage.querySelector('img'), cap = view.querySelector('.mj-view-caption');
-  const ctrl = key => view.querySelector('[data-action="' + key + '"]');
-  for (const a of links) {
-    a.setAttribute('aria-haspopup', 'dialog');
-    a.addEventListener('click', event => {
-      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      event.preventDefault();
-      history.pushState({photo: items.findIndex(it => it.href === a.href)}, '');
-      openView(a, history.state.photo);
-    });
-  }
-  function openView(a, n) {
-    lastFocus = a;
-    view.showModal();
-    document.documentElement.classList.add('mj-view-lock');
-    setImage(n);
-    ctrl('close').focus({preventScroll:true});
-  }
-  function resetZoom() {
-    zoomed = false;
-    view.classList.remove('mj-view-enlarged');
-    img.style.removeProperty('width');
-    ctrl('zoom').textContent = '확대';
-    ctrl('zoom').setAttribute('aria-pressed','false');
-    stage.scrollTo(0,0);
-  }
-  function setImage(n) {
-    if (n < 0 || n >= items.length) return;
-    index = n;
-    resetZoom();
-    const a = items[n], thumb = a.querySelector('img');
-    img.alt = thumb.alt || '프로젝트 자료';
-    img.src = a.href;
-    cap.textContent = a.closest('figure')?.querySelector('figcaption')?.textContent.trim() || img.alt;
-    view.querySelector('.mj-view-number').textContent = (n + 1) + ' / ' + items.length;
-    ctrl('prev').disabled = n === 0;
-    ctrl('next').disabled = n === items.length-1;
+  if (!window.HTMLDialogElement?.prototype.showModal) return
+  const links = [...document.querySelectorAll('a.photo')]
+  if (!links.length) return
+  const view = document.createElement('dialog')
+  view.className = 'mj-view'
+  view.setAttribute('aria-label', '프로젝트 자료 크게 보기')
+  view.innerHTML = `
+    <div class="mj-view-bar">
+      <b class="mj-view-label"></b>
+      <button type="button" data-action="zoom" aria-pressed="false">확대</button>
+      <button type="button" data-action="close" autofocus>닫기</button>
+    </div>
+    <div class="mj-view-stage" tabindex="0" aria-label="확대한 사진은 방향키로 이동할 수 있습니다.">
+      <img alt="" draggable="false">
+    </div>
+    <p class="mj-view-hint">위 사진에서 짚은 부분을 아래에 확대합니다</p>
+    <div class="mj-view-detail" aria-hidden="true"><img alt="" draggable="false"></div>
+    <div class="mj-view-foot">
+      <p class="mj-view-caption" aria-live="polite" aria-atomic="true"></p>
+      <div class="mj-view-paging">
+        <button type="button" data-action="prev" aria-label="이전 자료">이전</button>
+        <span class="mj-view-number"></span>
+        <button type="button" data-action="next" aria-label="다음 자료">다음</button>
+      </div>
+    </div>`
+  document.body.append(view)
+  const find = name => view.querySelector('.mj-view-' + name)
+  const button = key => view.querySelector('[data-action="' + key + '"]')
+  const stage = find('stage'), photo = stage.querySelector('img')
+  const detail = find('detail'), closeup = detail.querySelector('img')
+  const points = new Map()
+  let source, items, index, scale = 1
+
+  function show(n) {
+    if (!items[n]) return
+    index = n
+    const a = items[n]
+    const alt = a.querySelector('img')?.alt || a.textContent
+    const caption = a.closest('figure')?.querySelector('figcaption')?.textContent
+    photo.alt = alt
+    photo.src = a.href
+    closeup.src = a.href
+    find('caption').textContent = caption || alt
+    find('number').textContent = (n + 1) + ' / ' + items.length
+    find('paging').hidden = items.length < 2
+    button('prev').disabled = n === 0
+    button('next').disabled = n === items.length - 1
     if (document.activeElement === document.body || document.activeElement.matches(':disabled')) {
-      stage.focus({preventScroll:true});
+      stage.focus({preventScroll:true})
     }
-    view.querySelector('.mj-view-paging').hidden = items.length < 2;
+    reset()
   }
-  function toggleZoom(point) {
-    if (zoomed) {resetZoom();return;}
-    if (!img.naturalWidth) return;
-    const bounds = img.getBoundingClientRect(), rect = stage.getBoundingClientRect();
-    const x = point ? (point.clientX - bounds.left)/bounds.width : .5;
-    const y = point ? (point.clientY - bounds.top)/bounds.height : .5;
-    const sx = point ? point.clientX - rect.left : stage.clientWidth/2;
-    const sy = point ? point.clientY - rect.top : stage.clientHeight/2;
-    zoomed = true;
-    view.classList.add('mj-view-enlarged');
-    img.style.width = Math.ceil(Math.max(img.naturalWidth,bounds.width * 2)) + 'px';
-    ctrl('zoom').textContent = '화면에 맞춤';
-    ctrl('zoom').setAttribute('aria-pressed','true');
-    const enlarged = img.getBoundingClientRect();
-    stage.scrollTo(stage.scrollLeft + enlarged.left - rect.left + x * enlarged.width - sx,
-      stage.scrollTop + enlarged.top - rect.top + y * enlarged.height - sy);
+  function move(delta) {
+    if (!items[index + delta]) return
+    show(index + delta)
+    history.replaceState({...history.state, slide:index}, '')
   }
-  img.addEventListener('click',event=>toggleZoom(event));
-  ctrl('zoom').addEventListener('click',()=>toggleZoom());
-  function finishClose() {
-    if (view.open || !lastFocus) return;
-    document.documentElement.classList.remove('mj-view-lock');
-    resetZoom();
-    img.removeAttribute('src');
-    const target = lastFocus;
-    lastFocus = null;
-    if (target.isConnected) target.focus({preventScroll:true});
+  function open(a, slide) {
+    source = a
+    const group = a.closest('[data-gallery]')
+    items = [...group.querySelectorAll('a.photo, a[data-slide]')]
+    find('label').textContent = group.dataset.gallery
+    view.showModal()
+    document.documentElement.classList.add('mj-view-lock')
+    show(items[slide] ? slide : items.indexOf(a))
+    button('close').focus({preventScroll:true})
   }
-  function closeView() {
-    if (view.open) history.back();
-  }
-  window.addEventListener('popstate', event => {
-    const n = event.state?.photo;
-    if (items[n] && !view.open) openView(items[n], n);
-    else if (view.open) {
-      view.close();
-      finishClose();
+  links.forEach((a, i) => {
+    a.setAttribute('aria-haspopup', 'dialog')
+    a.addEventListener('click', e => {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      e.preventDefault()
+      open(a)
+      history.pushState({photo:i, slide:index}, '')
+    })
+  })
+  function restore() {
+    const a = links[history.state?.photo]
+    if (a && !view.open) open(a, history.state.slide)
+    else if (!a && view.open) {
+      view.close()
+      points.clear()
+      document.documentElement.classList.remove('mj-view-lock')
+      photo.removeAttribute('src')
+      closeup.removeAttribute('src')
+      source.focus({preventScroll:true})
     }
-  });
-  if (items[history.state?.photo]) openView(items[history.state.photo], history.state.photo);
-  ctrl('close').addEventListener('click',closeView);
-  ctrl('prev').addEventListener('click',()=>setImage(index-1));
-  ctrl('next').addEventListener('click',()=>setImage(index+1));
-  view.addEventListener('click',e=>{if(e.target===view)closeView()});
-  document.addEventListener('keydown',e=>{
-    if (!view.open) return;
-    if (e.key==='Escape') {e.stopPropagation();return;}
-    if (!zoomed && !e.altKey && !e.metaKey && !e.ctrlKey && ['ArrowLeft','ArrowRight'].includes(e.key)) {
-      e.preventDefault();setImage(index+(e.key==='ArrowRight'?1:-1));
+  }
+  window.addEventListener('popstate', restore)
+  button('close').onclick = () => history.back()
+  view.oncancel = e => { e.preventDefault(); history.back() }
+  view.onclick = e => { if (e.target === view) history.back() }
+  button('prev').onclick = () => move(-1)
+  button('next').onclick = () => move(1)
+  view.onkeydown = e => {
+    if (e.altKey || e.metaKey || e.ctrlKey || !e.key.startsWith('Arrow')) return
+    if (scale > 1) {
+      const step = {Left:[-70,0], Right:[70,0], Up:[0,-70], Down:[0,70]}
+      stage.scrollBy(...step[e.key.slice(5)])
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      move(e.key === 'ArrowRight' ? 1 : -1)
+    } else return
+    e.preventDefault()
+  }
+
+  // 세로 화면에서는 전체 사진과 함께, 짚은 곳을 크게 보여 준다.
+  function focusDetail(x, y) {
+    if (!detail.clientWidth) return
+    if (x === undefined) {
+      // 전환 로그는 발표 화면의 왼쪽 아래에 있다.
+      ;[x, y] = items[index].closest('#demo-network') ? [.32, .77] : [.5, .5]
     }
-  });
-  view.addEventListener('cancel',e=>{e.preventDefault();closeView()});
-  view.addEventListener('close',finishClose);
-})();
+    detail.scrollTo(x * closeup.clientWidth - detail.clientWidth / 2,
+                    y * closeup.clientHeight - detail.clientHeight / 2)
+  }
+  function reset() {
+    scale = 1
+    tap = null
+    view.classList.remove('mj-view-enlarged')
+    photo.style.removeProperty('width')
+    button('zoom').textContent = '확대'
+    button('zoom').setAttribute('aria-pressed','false')
+    focusDetail()
+  }
+  closeup.onload = () => focusDetail()
+  window.addEventListener('resize', () => { if (view.open) reset() })
+  function zoom(next, point) {
+    if (next <= 1.02) return reset()
+    const rect = photo.getBoundingClientRect()
+    if (!rect.width) return
+    const area = stage.getBoundingClientRect()
+    const x = point?.clientX ?? area.left + area.width / 2
+    const y = point?.clientY ?? area.top + area.height / 2
+    const width = rect.width / scale
+    scale = Math.min(6, next)
+    view.classList.add('mj-view-enlarged')
+    photo.style.width = width * scale + 'px'
+    const enlarged = photo.getBoundingClientRect()
+    stage.scrollBy(enlarged.left + (x - rect.left) * enlarged.width / rect.width - x,
+                   enlarged.top + (y - rect.top) * enlarged.height / rect.height - y)
+    button('zoom').textContent = '맞춤'
+    button('zoom').setAttribute('aria-pressed','true')
+  }
+  button('zoom').onclick = () => zoom(scale > 1 ? 1 : 2.5)
+  const distance = ([a,b]) => Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)
+  let start, pinch, dragged, tap
+  stage.addEventListener('touchmove', e => e.preventDefault(), {passive:false})
+  stage.onpointerdown = e => {
+    if (e.button !== 0 || points.size >= 2) return
+    stage.setPointerCapture(e.pointerId)
+    points.set(e.pointerId, e)
+    if (points.size === 1) {
+      start = e
+      dragged = false
+      pinch = null
+    } else {
+      dragged = true
+      pinch = distance(points.values()) / scale
+    }
+  }
+  stage.onpointermove = e => {
+    const prev = points.get(e.pointerId)
+    if (!prev) return
+    points.set(e.pointerId, e)
+    if (points.size === 2) {
+      const [a,b] = points.values()
+      zoom(distance([a,b]) / Math.max(1,pinch), {
+        clientX:(a.clientX+b.clientX)/2, clientY:(a.clientY+b.clientY)/2
+      })
+      return
+    }
+    if (distance([start,e]) > 7) dragged = true
+    if (dragged && scale > 1) stage.scrollBy(prev.clientX - e.clientX, prev.clientY - e.clientY)
+  }
+  stage.onlostpointercapture = e => points.delete(e.pointerId)
+  stage.onpointerup = e => {
+    if (!points.delete(e.pointerId) || points.size) return
+    if (dragged) {
+      tap = null
+      const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY
+      if (!pinch && scale === 1 && Math.abs(dx) > Math.max(42, Math.abs(dy)*1.4)) move(dx < 0 ? 1 : -1)
+      pinch = null
+      return
+    }
+    if (start.target !== photo || e.target !== stage) return
+    if (e.pointerType === 'mouse' || (tap && e.timeStamp - tap.timeStamp < 320 && distance([tap,e]) < 36)) {
+      zoom(scale > 1 ? 1 : 2.5, e)
+      tap = null
+    } else {
+      tap = e
+      const rect = photo.getBoundingClientRect()
+      focusDetail((e.clientX - rect.left)/rect.width, (e.clientY - rect.top)/rect.height)
+    }
+  }
+  restore()
+})()

@@ -28,8 +28,8 @@ export const projects = [
   },
   {
     id: 'edusync', name: 'EduSync 강의 이어보기', role: '개인 프로젝트',
-    period: '2026.07.20 – 07.26 / 08.02 보강', cover: 'edusync-api-cover.png',
-    alt: 'EduSync에서 시청 기록을 보내고 진행 상태를 조회하는 API 문서',
+    period: '2026.07.20 – 07.26 / 08.02 보강', cover: 'project-edusync-event-flow.png',
+    alt: '시청 기록이 중복됐거나 늦게 도착했을 때 이어보기 위치를 결정하는 흐름도',
     summary: '서버에 늦게 도착한 시청 기록과 사용자가 직접 되감은 기록을 구분했습니다.',
     tech: 'PHP 8.3, Slim 4, SQL Server 2022, Classic ASP, IIS 10, Docker',
     repo: 'edusync-learning-api',

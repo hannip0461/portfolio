@@ -3,7 +3,7 @@ import { photo, external, github } from '../layout.mjs'
 export const intro = `
   <p class="lead">휴대폰이나 PC에서 강의를 멈췄다가 마지막으로 본 곳부터 이어 볼 수 있도록 시청 기록을 관리하는 API를 만들었습니다.</p>
   <p>150초까지 봤다가 100초로 되감았다면, 다음에 강의를 열었을 때 어디서 시작해야 할까요? 재생기가 보낸 순서와 서버가 받은 순서가 다를 때를 시험했습니다.</p>`
-export const caption = '시청 기록을 보내고 강의 진행 상태를 확인하는 API 문서입니다.'
+export const caption = '뒤늦게 도착한 기록은 이력에 남기되 이어보기 위치는 바꾸지 않습니다.'
 const demo = external('https://hannip0461.github.io/edusync-learning-api/demo-result.html', 'HTTP 요청과 SQL Server 검증 결과')
 export const more = external(github + '/edusync-learning-api/blob/main/TROUBLESHOOTING.md','IIS 연동 문제와 해결 기록')
 

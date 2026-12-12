@@ -11,7 +11,7 @@ export const body = `
   <h2>유선을 끊은 뒤에도 기록이 도착했을까?</h2>
   <div>
     <p class="lead">에스트래픽 본사 시연에서 유선 연결을 끊자 <strong>0.84초 만에 LTE로 전환</strong>됐습니다. 서버에서 예비망을 거쳐 들어온 통행 기록을 확인했습니다.</p>
-    <div id="demo-network">${photo('hifive-demo-network-screen.jpg','유선과 LTE 사이의 전환 시간을 표시한 발표 화면','유선으로 복귀하는 데는 0.17초가 걸렸습니다. 두 수치는 망을 전환하는 데 걸린 시간입니다.')}</div>
+    <div id="demo-network">${photo('hifive-demo-network-screen.jpg','유선과 LTE 사이의 전환 시간을 표시한 발표 화면','망 전환 기록: <span class="term">유선 → LTE 0.84초</span>, <span class="term">LTE → 유선 0.17초</span>')}</div>
     <p>장치가 기록을 보냈더라도 응답을 받기 전에 연결이 끊기면 같은 기록을 다시 보낼 수 있습니다. 이때 백엔드는 이벤트 ID로 이미 저장한 기록인지 확인합니다.</p>
     <p>제가 만든 수신 서버는 새로 저장한 기록과 이미 저장한 기록에 모두 <b>ACK</b>로 답합니다. 장치는 이 응답을 받으면 재전송을 멈춥니다. 일시적인 오류에는 RETRY로 재전송을 요청하고 잘못된 요청은 REJECT로 거절합니다.</p>
   </div>

@@ -7,6 +7,7 @@ const mail = 'kimmj646676@gmail.com'
 const base = 'https://hannip0461.github.io/portfolio/'
 const arrow = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>'
 const outside = arrow.replace('<svg ', '<svg class="outside" ')
+const enlarge = '<svg class="enlarge" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg>'
 
 export const url = p => `project-${p.id}.html`
 export const external = (href, label) => `<a href="${href}" rel="noreferrer">${label}${outside}</a>`
@@ -14,7 +15,7 @@ export const external = (href, label) => `<a href="${href}" rel="noreferrer">${l
 export function photo(file, alt, caption = '', eager = false) {
   const { width, height } = imageSize(readFileSync('public/images/' + file))
   return `<figure>
-    <a class="photo" aria-label="${alt} 크게 보기" href="images/${file}"><img src="images/${file}" width="${width}" height="${height}" alt="${alt}"${eager ? '' : ' loading="lazy"'}></a>
+    <a class="photo" aria-label="${alt} 크게 보기" href="images/${file}"><img src="images/${file}" width="${width}" height="${height}" alt="${alt}"${eager ? '' : ' loading="lazy"'}>${enlarge}</a>
     ${caption ? `<figcaption>${caption}</figcaption>` : ''}
   </figure>`
 }
@@ -77,7 +78,7 @@ export function detail(p, content) {
   const next = projects[(projects.indexOf(p) + 1) % projects.length]
   return page(`
   <div class="back"><a href="index.html#work-${p.id}">${arrow} 프로젝트 목록</a></div>
-  <article class="case ${p.id}">
+  <article class="case ${p.id}" data-gallery="${p.name}">
     <div class="case-heading" id="facts">
       <div>
         <h1>${p.name}</h1>

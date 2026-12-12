@@ -96,7 +96,19 @@ footer, .next { flex-wrap: wrap; padding: 24px 0; border-top: 1px solid var(--ru
 .hifive { --mat: #dce9f6; }
 .neo { --mat: #d7e8e3; }
 .astra { --mat: #e7e3f4; }
-.photo { display: block; cursor: zoom-in; }
+.photo { position: relative; display: block; cursor: zoom-in; }
+.enlarge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 4px;
+  background: #ffffffed;
+  color: var(--copy);
+  pointer-events: none;
+}
+.photo:is(:hover, :focus-visible) .enlarge { background: var(--ink); color: white; }
 .photo img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 5px; }
 
 .featured .photo, .case-heading .photo, .list .photo {
