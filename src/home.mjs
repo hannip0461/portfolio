@@ -54,17 +54,16 @@ export const home = page(`
   <h1 id="author-name">김민진</h1>
   <img src="images/profile-kim-minjin.png" width="198" height="198" alt="">
   <div>
-    <p>(주)모아데이타에서 장애 대응 방법을 안내하는 챗봇의 <b>C/C++ 규칙 추론 엔진</b>을 맡았습니다.</p>
-    <p>연결이 끊기거나 같은 요청이 다시 왔을 때도 기록이 정확히 남는지 시험합니다.</p>
+    <p>(주)모아데이타에서 장애 대응 챗봇의 <b class="term">C/C++ 규칙 추론 엔진</b> 개발과 유지보수를 전담했습니다.</p>
+    <p>연결이 끊기거나 같은 요청이 다시 왔을 때도 기록이 정확히 남는지 시험합니다.</p>
   </div>
 </section>
 <section id="projects">
   <h2 id="projects-title">대표 프로젝트</h2>
+  <nav class="jump" aria-label="대표 프로젝트 바로가기">
+    <a href="#work-hifive">HI-FIVE</a><a href="#work-neo">NEO</a><a href="#work-astra">ASTRA</a>
+  </nav>
   <div class="featured">${featured}</div>
-</section>
-<section class="split" id="more">
-  <h2>다른 프로젝트</h2>
-  <div class="list">${more}</div>
 </section>
 <section class="split" id="experience">
   <h2>경력과 교육</h2>
@@ -72,10 +71,10 @@ export const home = page(`
     <article>
       <h3>(주)모아데이타 <span>AI Lab 센터 매니저</span></h3>
       <span class="period">2021.07 – 2022.12</span>
-      <p>이상 탐지 모델은 서버의 이상 점수와 유형을 알려 줍니다. 규칙 추론 엔진은 그 상황에 맞는 대응 방법을 찾아 운영자에게 안내합니다. 저는 이 엔진의 개발과 유지보수를 전담했습니다.</p>
-      <p>기존에는 Python 프로그램이 엔진에 데이터를 넘겼습니다. 엔진이 MariaDB에서 이상 점수와 서버 지표 17종을 직접 읽도록 바꾸고, DB 연결과 이벤트 조회, 가이드 생성 등 명령어 8개를 추가했습니다.</p>
-      <p>MariaDB C API를 연동하고 Windows에서는 Visual Studio로, Linux에서는 Makefile로 엔진을 빌드했습니다.</p>
-      <p>테스트 환경에서 이벤트를 입력해 대응 가이드가 DB에 저장되는 것까지 확인했습니다.</p>
+      <p>서버에서 이상이 감지되면 운영자에게 대응 방법을 안내하는 챗봇에서 <b>C/C++ 규칙 추론 엔진</b>의 개발과 유지보수를 전담했습니다.</p>
+      <p>기존에는 Python 프로그램이 이상 점수와 서버 지표를 엔진에 넘겼습니다. MariaDB C API를 연동해 <b>엔진이 이상 점수와 서버 지표 17종을 DB에서 직접 읽도록</b> 바꿨습니다.</p>
+      <p>DB 연결과 이벤트 조회, 가이드 생성 등 명령어 8개를 추가했습니다. 테스트 환경에서 이벤트를 입력해 대응 가이드가 DB에 저장되는 것까지 확인했습니다.</p>
+      <p>Windows에서는 Visual Studio로, Linux에서는 Makefile로 엔진을 빌드했습니다.</p>
     </article>
     <article>
       <h3>대영전기 <span>현장 행정 / 계약직</span></h3>
@@ -90,7 +89,7 @@ export const home = page(`
     <article>
       <h3>유원대학교 <span>스마트IT학과 졸업</span></h3>
       <span class="period">2015.03 – 2022.02</span>
-      <p>학점 4.13 / 4.5. 재학 중 (주)모아데이타에 입사했습니다.</p>
+      <p>학점 4.13 / 4.5. 재학 중 <span class="term">(주)모아데이타</span>에 입사했습니다.</p>
     </article>
     <p class="credentials"><span>정보처리기사</span><span>SQLD</span><span>리눅스마스터 2급</span></p>
   </div>
@@ -106,16 +105,20 @@ export const home = page(`
     </div>
     <div class="row" data-gallery="가구 쇼핑몰 발표">
       ${photo('talk-furniture-product.jpg','팀원들과 구현한 상품 상세 화면을 소개하는 김민진')}
-      <div><h3 id="talk-furniture-title">가구 쇼핑몰 발표</h3><p>시스템 아키텍처부터 사용자 스토리보드까지 발표했습니다.</p></div>
+      <div><h3 id="talk-furniture-title">가구 쇼핑몰 발표</h3><p>시스템 아키텍처부터 사용자 스토리보드까지 발표했습니다.</p></div>
     </div>
   </div>
+</section>
+<section class="split" id="more">
+  <h2>다른 프로젝트</h2>
+  <div class="list">${more}</div>
 </section>
 <section class="split" id="skills">
   <h2>기술과 사용 경험</h2>
   <dl>
     <dt>C/C++ 응용 소프트웨어</dt><dd>(주)모아데이타에서 규칙 추론 엔진을 개발하고 유지보수했습니다. 헬스케어 데이터 사이의 관계는 온톨로지로 설계했습니다.</dd>
     <dt>추론과 검색</dt><dd><a href="project-neo.html#decisions">NEO</a>에서 FastAPI로 규칙 엔진을 연결하고, Neo4j에 판단 근거를 저장했습니다. 관련 지침은 Qdrant로 검색했습니다.</dd>
-    <dt>장치와 서버 통신</dt><dd><a href="project-hifive.html#phase1">HI-FIVE</a>에서 WebTransport로 통행 기록을 받고 Spring Boot로 카메라 분석 결과를 DB에 연동했습니다.</dd>
-    <dt>서버와 데이터베이스</dt><dd><a href="project-astra.html">ASTRA</a>는 C#과 .NET, PostgreSQL로, <a href="project-edusync.html">EduSync</a>는 PHP와 SQL Server로 구현했습니다.</dd>
+    <dt>장치와 서버 통신</dt><dd><a href="project-hifive.html#phase1">HI-FIVE</a>에서 WebTransport로 통행 기록을 받고 Spring Boot로 카메라 분석 결과를 DB에 연동했습니다.</dd>
+    <dt>서버와 데이터베이스</dt><dd><a href="project-astra.html">ASTRA</a>는 C#과 .NET, PostgreSQL로, <a href="project-edusync.html">EduSync</a>는 PHP와 SQL Server로 구현했습니다.</dd>
   </dl>
 </section>`)

@@ -2,16 +2,16 @@ import { photo, external, github } from '../layout.mjs'
 
 const repo = github + '/ASTRA-LiveOps-Server'
 export const intro = `
-  <p class="lead">게임 콘텐츠를 잘못 배포했을 때 이전 버전으로 되돌리고, 피해를 본 플레이어에게만 보상을 보낼 수 있는 운영 서버입니다.</p>
-  <p>서버와 관리자 화면을 직접 만들었습니다. 보상은 지급됐는데 응답이 도착하지 않으면 플레이어는 같은 우편을 다시 청구할 수 있습니다. 이때 재화가 두 번 지급되지 않도록 했습니다.</p>`
+  <p class="lead">게임 콘텐츠를 잘못 배포했을 때 이전 버전으로 되돌리고, 피해를 본 플레이어에게만 보상을 보낼 수 있는 운영 서버입니다.</p>
+  <p>서버와 관리자 화면을 직접 만들었습니다. 보상은 지급됐는데 응답이 도착하지 않으면 플레이어는 같은 우편을 다시 청구할 수 있습니다. 이때 재화가 두 번 지급되지 않도록 했습니다.</p>`
 export const caption = '운영자가 콘텐츠 버전을 확인하고 이전 버전으로 되돌리는 화면입니다.'
 export const more = external(repo + '/actions/workflows/ci.yml', '자동 검증 기록')
 
 export const body = `
 <section class="split" id="reward-reclaim-result">
-  <h2>보상 우편을 두 번 청구한 결과</h2>
+  <h2>보상 우편을 다시 청구한 결과</h2>
   <div>
-    <p class="lead">플레이어가 같은 우편을 다시 청구했지만 잔액은 <strong>600 ELIF</strong> 그대로였습니다.</p>
+    <p class="lead">첫 청구로 200 ELIF를 받은 뒤 같은 우편을 다시 청구했습니다. 잔액은 <strong>600 ELIF</strong> 그대로였습니다.</p>
     <table class="numeric">
       <caption>통합 데모 재화 변동 기록</caption>
       <thead><tr><th scope="col">처리 내역</th><th scope="col">변동</th><th scope="col">잔액</th></tr></thead>
@@ -41,8 +41,8 @@ export const body = `
   <div>
     <p>플레이어는 보상이 지급됐는지 바로 알고 싶지만 운영 통계가 갱신될 때까지 기다릴 필요는 없습니다. 재화 변동과 후속 작업 목록(Outbox)을 한 번에 저장한 뒤 먼저 응답하고, 나머지 일은 별도 프로그램(Worker)에 맡겼습니다.</p>
     <h3>결과가 반영된 직후 Worker를 종료했습니다.</h3>
-    <p>이벤트를 받는 쪽은 이미 처리했지만 보낸 쪽에는 아직 완료 표시가 남지 않은 순간입니다. 일정 시간이 지나 다른 Worker가 같은 작업을 다시 보내면 결과가 두 번 반영될 수 있습니다.</p>
-    <p>받는 쪽에서 이벤트 ID로 중복을 걸러 내도록 했습니다. PostgreSQL 통합 시험에서 <strong>작업을 다시 보낸 뒤에도 처리 기록은 한 건</strong>이었습니다.</p>
+    <p>이벤트를 받는 쪽은 이미 처리했지만 보낸 쪽에는 아직 완료 표시가 남지 않은 순간입니다. 일정 시간이 지나 다른 Worker가 같은 작업을 다시 보내면 결과가 두 번 반영될 수 있습니다.</p>
+    <p>받는 쪽에서 이벤트 ID로 중복을 걸러 내도록 했습니다. PostgreSQL 통합 시험에서 <strong>작업을 다시 보낸 뒤에도 처리 기록은 한 건</strong>이었습니다.</p>
     ${external(repo + '/blob/main/tests/Astra.IntegrationTests/PostgresPlayerAccountStoreTests.cs#L440-L480','Worker 강제 종료와 복구 테스트 코드')}
     <div class="pair" id="server-metrics">
       ${photo('project-astra-outbox.png','재시도 대기 중인 작업과 실패한 작업의 관리 화면','작업 상태와 재시도 내역')}
