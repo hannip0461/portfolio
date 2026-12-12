@@ -26,12 +26,16 @@
     a.addEventListener('click', event => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       event.preventDefault();
-      lastFocus = a;
-      view.showModal();
-      document.documentElement.classList.add('mj-view-lock');
-      setImage(items.findIndex(it => it.href === a.href));
-      ctrl('close').focus({preventScroll:true});
+      history.pushState({photo: items.findIndex(it => it.href === a.href)}, '');
+      openView(a, history.state.photo);
     });
+  }
+  function openView(a, n) {
+    lastFocus = a;
+    view.showModal();
+    document.documentElement.classList.add('mj-view-lock');
+    setImage(n);
+    ctrl('close').focus({preventScroll:true});
   }
   function resetZoom() {
     zoomed = false;
@@ -52,6 +56,9 @@
     view.querySelector('.mj-view-number').textContent = (n + 1) + ' / ' + items.length;
     ctrl('prev').disabled = n === 0;
     ctrl('next').disabled = n === items.length-1;
+    if (document.activeElement === document.body || document.activeElement.matches(':disabled')) {
+      stage.focus({preventScroll:true});
+    }
     view.querySelector('.mj-view-paging').hidden = items.length < 2;
   }
   function toggleZoom(point) {
@@ -83,14 +90,23 @@
     if (target.isConnected) target.focus({preventScroll:true});
   }
   function closeView() {
-    if (view.open) view.close();
-    finishClose();
+    if (view.open) history.back();
   }
+  window.addEventListener('popstate', event => {
+    const n = event.state?.photo;
+    if (items[n] && !view.open) openView(items[n], n);
+    else if (view.open) {
+      view.close();
+      finishClose();
+    }
+  });
+  if (items[history.state?.photo]) openView(items[history.state.photo], history.state.photo);
   ctrl('close').addEventListener('click',closeView);
   ctrl('prev').addEventListener('click',()=>setImage(index-1));
   ctrl('next').addEventListener('click',()=>setImage(index+1));
   view.addEventListener('click',e=>{if(e.target===view)closeView()});
-  view.addEventListener('keydown',e=>{
+  document.addEventListener('keydown',e=>{
+    if (!view.open) return;
     if (e.key==='Escape') {e.stopPropagation();return;}
     if (!zoomed && !e.altKey && !e.metaKey && !e.ctrlKey && ['ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault();setImage(index+(e.key==='ArrowRight'?1:-1));
