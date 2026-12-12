@@ -31,7 +31,7 @@
   const stage = find('stage'), photo = stage.querySelector('img')
   const detail = find('detail'), closeup = detail.querySelector('img')
   const points = new Map()
-  let source, items, index, scale = 1
+  let source, items, index, originY, scale = 1
 
   function show(n) {
     if (!items[n]) return
@@ -59,6 +59,7 @@
   }
   function open(a, slide) {
     source = a
+    originY = scrollY
     const group = a.closest('[data-gallery]')
     items = [...group.querySelectorAll('a.photo, a[data-slide]')]
     find('label').textContent = group.dataset.gallery
@@ -85,7 +86,12 @@
       document.documentElement.classList.remove('mj-view-lock')
       photo.removeAttribute('src')
       closeup.removeAttribute('src')
-      source.focus({preventScroll:true})
+      // 브라우저가 이전 앵커를 복원한 뒤에 사진을 열었던 위치와 초점을 되돌린다.
+      requestAnimationFrame(() => {
+        if (view.open) return
+        scrollTo(0, originY)
+        source.focus({preventScroll:true})
+      })
     }
   }
   window.addEventListener('popstate', restore)
@@ -106,12 +112,9 @@
   }
 
   // 세로 화면에서는 전체 사진과 함께, 짚은 곳을 크게 보여 준다.
-  function focusDetail(x, y) {
+  function focusDetail(point) {
     if (!detail.clientWidth) return
-    if (x === undefined) {
-      // 전환 로그는 발표 화면의 왼쪽 아래에 있다.
-      ;[x, y] = items[index].closest('#demo-network') ? [.32, .77] : [.5, .5]
-    }
+    const [x, y] = point ?? (items[index].closest('#demo-network') ? [.32, .77] : [.5, .5])
     detail.scrollTo(x * closeup.clientWidth - detail.clientWidth / 2,
                     y * closeup.clientHeight - detail.clientHeight / 2)
   }
@@ -191,7 +194,7 @@
     } else {
       tap = e
       const rect = photo.getBoundingClientRect()
-      focusDetail((e.clientX - rect.left)/rect.width, (e.clientY - rect.top)/rect.height)
+      focusDetail([(e.clientX - rect.left)/rect.width, (e.clientY - rect.top)/rect.height])
     }
   }
   restore()

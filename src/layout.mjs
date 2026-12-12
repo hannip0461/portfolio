@@ -25,9 +25,10 @@ export function page(body, project) {
   const description = project ? project.summary.replace(/<\/?strong>/g, '') :
     '김민진의 C/C++ 규칙 추론 엔진 개발 경험과 교통관제, 스마트 톨링, 게임 운영 서버 등 직접 만든 프로젝트를 소개합니다.'
   const canonical = base + (project ? url(project) : '')
-  const nav = `<a href="index.html#projects">프로젝트</a>
+  const nav = `<a href="index.html#projects">대표 프로젝트</a>
     <a href="index.html#experience">경력과 교육</a>
     <a href="index.html#presentations">발표</a>
+    <a href="index.html#more">다른 프로젝트</a>
     <a href="index.html#skills">기술</a>
     ${external(github, 'GitHub')}
     <a href="mailto:${mail}">이메일${outside}</a>`
@@ -46,6 +47,7 @@ export function page(body, project) {
   <meta property="og:url" content="${canonical}">
   <link rel="canonical" href="${canonical}">
   <link rel="icon" href="images/brand-mj-mark.png">
+  <link rel="preload" href="assets/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/portfolio.css">
   <link rel="stylesheet" href="assets/figure-view.css">
   <script defer src="assets/navigation.js"></script>
@@ -64,6 +66,10 @@ export function page(body, project) {
   ${external(github, 'GitHub')}
   <a class="top" href="#header">맨 위로${arrow}</a>
 </footer>
+<nav class="shortcuts" aria-label="빠른 이동" hidden>
+  ${project ? `<a href="index.html#work-${project.id}">프로젝트 목록</a><a href="#contents">목차</a>` : '<a href="#projects">대표 프로젝트</a>'}
+  <a class="top" href="#header">맨 위로${arrow}</a>
+</nav>
 </body>
 </html>
 `
@@ -87,7 +93,7 @@ export function detail(p, content) {
       </div>
       ${photo(p.cover, p.alt, content.caption, true)}
     </div>
-    <nav class="contents" aria-label="이 페이지에서">
+    <nav class="contents" id="contents" aria-label="이 페이지에서">
       ${p.links.map(([id,label]) => `<a href="#${id}">${label}</a>`).join('')}
       <a href="#resources">기술과 자료</a>
     </nav>
