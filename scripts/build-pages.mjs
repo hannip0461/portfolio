@@ -1,17 +1,20 @@
 import { writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { home } from '../src/home.mjs'
-import { projects } from '../src/projects.mjs'
+import { home, projectPages } from '../src/home.mjs'
 import { detail, url } from '../src/layout.mjs'
 
 const pages = new Map([['index.html', home]])
-for (const p of projects) {
-  if (pages.has(url(p))) throw Error(`프로젝트 주소 중복: ${p.id}`)
-  pages.set(url(p), detail(p, await import(`../src/projects/${p.id}.mjs`)))
+for (const [project, content] of projectPages) {
+  const name = url(project)
+  if (pages.has(name)) throw Error(`프로젝트 주소 중복: ${project.id}`)
+  pages.set(name, detail(project, content))
 }
 
-// HTML에서 직접 참조하지 않는 글꼴과 라이선스만 따로 지정한다.
-const assets = new Set(['assets/PretendardVariable.woff2', 'assets/Pretendard-LICENSE.txt', 'assets/CC-BY-3.0.txt'])
+// src와 href에 없는 공유용 사진, 본문에 새 글자가 추가될 때 쓸 원본 글꼴, 라이선스도 복사한다.
+const assets = new Set([
+  'images/profile-kim-minjin.png', 'assets/PretendardVariable.woff2',
+  'assets/Pretendard-LICENSE.txt', 'assets/NotoSerifKR-OFL.txt', 'assets/CC-BY-3.0.txt'
+])
 for (const [name, html] of pages) {
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1])
   if (ids.length !== new Set(ids).size) throw Error(`${name}: 중복된 id`)

@@ -6,30 +6,30 @@
   const view = document.createElement('dialog')
   view.className = 'mj-view'
   view.setAttribute('aria-label', '프로젝트 자료 크게 보기')
+  const icon = path => `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
+  const arrow = icon('M4 12h16m-7-7 7 7-7 7')
   view.innerHTML = `
     <div class="mj-view-bar">
       <b class="mj-view-label"></b>
+      <a class="mj-view-detail" hidden>상세 보기</a>
       <button type="button" data-action="zoom" aria-pressed="false">확대</button>
-      <button type="button" data-action="close" autofocus>닫기</button>
+      <button type="button" data-action="close" aria-label="닫기" autofocus>${icon('M5 5l14 14M5 19 19 5')}</button>
     </div>
-    <div class="mj-view-stage" tabindex="0" aria-label="확대한 사진은 방향키로 이동할 수 있습니다.">
+    <div class="mj-view-stage" tabindex="0" aria-label="프로젝트 자료">
       <img alt="" draggable="false">
     </div>
-    <p class="mj-view-hint">위 사진에서 짚은 부분을 아래에 확대합니다</p>
-    <div class="mj-view-detail" aria-hidden="true"><img alt="" draggable="false"></div>
     <div class="mj-view-foot">
       <p class="mj-view-caption" aria-live="polite" aria-atomic="true"></p>
       <div class="mj-view-paging">
-        <button type="button" data-action="prev" aria-label="이전 자료">이전</button>
-        <span class="mj-view-number"></span>
-        <button type="button" data-action="next" aria-label="다음 자료">다음</button>
+        <button type="button" data-action="prev" aria-label="이전 자료">${arrow}</button>
+        <span class="mj-view-number"><b></b> / <span></span></span>
+        <button type="button" data-action="next" aria-label="다음 자료">${arrow}</button>
       </div>
     </div>`
   document.body.append(view)
   const find = name => view.querySelector('.mj-view-' + name)
   const button = key => view.querySelector('[data-action="' + key + '"]')
   const stage = find('stage'), photo = stage.querySelector('img')
-  const detail = find('detail'), closeup = detail.querySelector('img')
   const points = new Map()
   let source, items, index, originY, scale = 1
 
@@ -37,20 +37,25 @@
     if (!items[n]) return
     index = n
     const a = items[n]
-    const alt = a.querySelector('img')?.alt || a.textContent
-    const caption = a.closest('figure')?.querySelector('figcaption')?.textContent
-    photo.alt = alt
-    photo.src = a.href
-    closeup.src = a.href
-    find('caption').textContent = caption || alt
-    find('number').textContent = (n + 1) + ' / ' + items.length
+    const table = a.matches('table')
+    reset()
+    stage.replaceChildren(table ? a.cloneNode(true) : photo)
+    button('zoom').hidden = table
+    if (!table) {
+      photo.alt = a.querySelector('img')?.alt || a.textContent
+      photo.src = a.href
+    }
+    const caption = table ? a.dataset.slide : a.closest('figure')?.querySelector('figcaption')?.textContent || photo.alt
+    find('caption').textContent = caption
+    find('caption').scrollTop = 0
+    find('number').firstElementChild.textContent = n + 1
+    find('number').lastElementChild.textContent = items.length
     find('paging').hidden = items.length < 2
     button('prev').disabled = n === 0
     button('next').disabled = n === items.length - 1
     if (document.activeElement === document.body || document.activeElement.matches(':disabled')) {
       stage.focus({preventScroll:true})
     }
-    reset()
   }
   function move(delta) {
     if (!items[index + delta]) return
@@ -61,8 +66,13 @@
     source = a
     originY = scrollY
     const group = a.closest('[data-gallery]')
-    items = [...group.querySelectorAll('a.photo, a[data-slide]')]
+    items = [...group.querySelectorAll('a.photo, [data-slide]')]
     find('label').textContent = group.dataset.gallery
+    const project = group.querySelector(':scope > h3 a')
+    const detail = find('detail')
+    detail.hidden = !project
+    if (project) detail.href = project.href
+    else detail.removeAttribute('href')
     view.showModal()
     document.documentElement.classList.add('mj-view-lock')
     show(items[slide] ? slide : items.indexOf(a))
@@ -85,7 +95,6 @@
       points.clear()
       document.documentElement.classList.remove('mj-view-lock')
       photo.removeAttribute('src')
-      closeup.removeAttribute('src')
       // 브라우저가 이전 앵커를 복원한 뒤에 사진을 열었던 위치와 초점을 되돌린다.
       requestAnimationFrame(() => {
         if (view.open) return
@@ -105,51 +114,64 @@
     if (scale > 1) {
       const step = {Left:[-70,0], Right:[70,0], Up:[0,-70], Down:[0,70]}
       stage.scrollBy(...step[e.key.slice(5)])
+      focus = position()
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       move(e.key === 'ArrowRight' ? 1 : -1)
     } else return
     e.preventDefault()
   }
 
-  // 세로 화면에서는 전체 사진과 함께, 짚은 곳을 크게 보여 준다.
-  function focusDetail(point) {
-    if (!detail.clientWidth) return
-    const [x, y] = point ?? (items[index].closest('#demo-network') ? [.32, .77] : [.5, .5])
-    detail.scrollTo(x * closeup.clientWidth - detail.clientWidth / 2,
-                    y * closeup.clientHeight - detail.clientHeight / 2)
-  }
+  // 좌표를 사진에 대한 비율로 보관해 확대와 화면 회전 뒤에도 같은 곳을 보여 준다.
+  let focus, tap, start, pinch, dragged
   function reset() {
     scale = 1
-    tap = null
+    focus = tap = null
     view.classList.remove('mj-view-enlarged')
     photo.style.removeProperty('width')
     button('zoom').textContent = '확대'
     button('zoom').setAttribute('aria-pressed','false')
-    focusDetail()
+    stage.scrollTo(0, 0)
   }
-  closeup.onload = () => focusDetail()
-  window.addEventListener('resize', () => { if (view.open) reset() })
+  function position(point) {
+    const rect = photo.getBoundingClientRect()
+    const area = stage.getBoundingClientRect()
+    const x = point?.clientX ?? area.left + stage.clientWidth / 2
+    const y = point?.clientY ?? area.top + stage.clientHeight / 2
+    return [(x - rect.left) / rect.width, (y - rect.top) / rect.height]
+  }
   function zoom(next, point) {
     if (next <= 1.02) return reset()
-    const rect = photo.getBoundingClientRect()
-    if (!rect.width) return
-    const area = stage.getBoundingClientRect()
-    const x = point?.clientX ?? area.left + area.width / 2
-    const y = point?.clientY ?? area.top + area.height / 2
-    const width = rect.width / scale
-    scale = Math.min(6, next)
+    if (!photo.isConnected || !photo.naturalWidth) return
+    focus = point ? position(point) : focus || [.5, .5]
     view.classList.add('mj-view-enlarged')
-    photo.style.width = width * scale + 'px'
-    const enlarged = photo.getBoundingClientRect()
-    stage.scrollBy(enlarged.left + (x - rect.left) * enlarged.width / rect.width - x,
-                   enlarged.top + (y - rect.top) * enlarged.height / rect.height - y)
     button('zoom').textContent = '맞춤'
     button('zoom').setAttribute('aria-pressed','true')
+    const ratio = photo.naturalWidth / photo.naturalHeight
+    const fitted = Math.min(stage.clientWidth, stage.clientHeight * ratio)
+    // 중심 좌표 뒤에 너비와 높이 비율도 지정한 사진은 첫 확대 때 해당 영역을 한눈에 보여 준다.
+    if (focus.length === 4) {
+      const [x, y, width, height] = focus
+      focus = [x, y]
+      next = Math.min(stage.clientWidth / width, stage.clientHeight * ratio / height) / fitted
+    }
+    scale = Math.min(6, next)
+    photo.style.width = fitted * scale + 'px'
+    const area = stage.getBoundingClientRect()
+    const x = point ? point.clientX - area.left : stage.clientWidth / 2
+    const y = point ? point.clientY - area.top : stage.clientHeight / 2
+    stage.scrollTo(focus[0] * photo.offsetWidth - x, focus[1] * photo.offsetHeight - y)
   }
-  button('zoom').onclick = () => zoom(scale > 1 ? 1 : 2.5)
+  window.addEventListener('resize', () => {
+    if (view.open && scale > 1) zoom(scale)
+  })
+  button('zoom').onclick = () => {
+    if (scale > 1) return reset()
+    // 사용자가 직접 짚은 위치가 없으면 자료에 지정한 부분부터 보여 준다.
+    const point = items[index].dataset.focus
+    if (point && !focus) focus = point.split(' ').map(Number)
+    zoom(point ? Math.max(2.5, photo.naturalWidth / stage.clientWidth) : 2.5)
+  }
   const distance = ([a,b]) => Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)
-  let start, pinch, dragged, tap
-  stage.addEventListener('touchmove', e => e.preventDefault(), {passive:false})
   stage.onpointerdown = e => {
     if (e.button !== 0 || points.size >= 2) return
     stage.setPointerCapture(e.pointerId)
@@ -175,7 +197,10 @@
       return
     }
     if (distance([start,e]) > 7) dragged = true
-    if (dragged && scale > 1) stage.scrollBy(prev.clientX - e.clientX, prev.clientY - e.clientY)
+    if (dragged && scale > 1) {
+      stage.scrollBy(prev.clientX - e.clientX, prev.clientY - e.clientY)
+      focus = position()
+    }
   }
   stage.onlostpointercapture = e => points.delete(e.pointerId)
   stage.onpointerup = e => {
@@ -187,14 +212,13 @@
       pinch = null
       return
     }
-    if (start.target !== photo || e.target !== stage) return
+    if (start.target !== photo) return
     if (e.pointerType === 'mouse' || (tap && e.timeStamp - tap.timeStamp < 320 && distance([tap,e]) < 36)) {
       zoom(scale > 1 ? 1 : 2.5, e)
       tap = null
     } else {
       tap = e
-      const rect = photo.getBoundingClientRect()
-      focusDetail([(e.clientX - rect.left)/rect.width, (e.clientY - rect.top)/rect.height])
+      focus = position(e)
     }
   }
   restore()
